@@ -20,10 +20,36 @@ cp .env.example .env
 bun install
 bun run prisma:generate
 bun run prisma:migrate
+bun run prisma:seed
 bun run start:dev
 ```
 
+Set `JWT_SECRET`, `JWT_EXPIRES_IN_SECONDS` (default 7 days), and super-admin credentials in `.env` (see `.env.example`). The seed creates or updates the initial **Super Admin** account.
+
 API listens on `http://localhost:3000` by default. Check `GET /health` for liveness and database connectivity.
+
+For frontend integration (types, endpoints, errors, roles), see **[docs/FRONTEND_API_REFERENCE.md](./docs/FRONTEND_API_REFERENCE.md)**.
+
+## Authentication
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/auth/login` | Public | Email + password → JWT and user profile |
+| `GET` | `/auth/me` | Bearer JWT | Current user profile |
+| `POST` | `/auth/invite` | Super Admin | Create user with email, password, and role (no email confirmation) |
+| `GET` | `/users` | Super Admin | Paginated list of users |
+| `PATCH` | `/users/:id/status` | Super Admin | Set `isActive` (inactive users cannot log in) |
+| `DELETE` | `/users/:id` | Super Admin | Remove user |
+
+**Roles** (assignable via invite): `OPERATIONAL_CONTROL`, `MAIN_TANK_OPERATOR`, `FRONT_SUPERVISOR`, `AUDITOR_VIEWER`. The seed super admin is `SUPER_ADMIN`; additional super admins cannot be created through invite.
+
+Example login:
+
+```bash
+curl -s -X POST http://localhost:3000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@example.com","password":"change-me-on-first-login"}'
+```
 
 ### Database with Docker
 
